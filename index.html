@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="蔡雨洋的 AI Infrastructure 个人主页：LLM 推理系统、高性能计算与可验证的系统工程。"
+      content="蔡雨洋的 AI Infrastructure 个人主页：GLM-5.5 推理优化、全双工语音系统与 ICCAD 2026 第一作者论文 RFDS-BLR。"
     />
     <meta name="theme-color" content="#fcfcfb" />
     <meta property="og:title" content="蔡雨洋｜AI Infrastructure" />
     <meta
       property="og:description"
-      content="LLM inference systems, high-performance computing, and verifiable systems work."
+      content="GLM-5.5 inference, full-duplex speech serving, and RFDS-BLR at ICCAD 2026."
     />
     <meta property="og:image" content="https://newmancai.github.io/assets/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -23,7 +23,7 @@
     <meta name="twitter:title" content="蔡雨洋｜AI Infrastructure" />
     <meta
       name="twitter:description"
-      content="LLM inference systems, high-performance computing, and verifiable systems work."
+      content="GLM-5.5 inference, full-duplex speech serving, and RFDS-BLR at ICCAD 2026."
     />
     <meta name="twitter:image" content="https://newmancai.github.io/assets/og.png" />
     <title>蔡雨洋｜AI Infrastructure &amp; LLM Systems</title>
@@ -56,18 +56,22 @@
         <div class="hero-copy">
           <p class="kicker">AI INFRASTRUCTURE · LLM SERVING · HPC</p>
           <h1 id="site-title">蔡雨洋</h1>
-          <p class="hero-statement">把推理链路拆到可验证的内核、数据路径与运行时。</p>
+          <p class="hero-statement">大模型推理系统与高性能计算</p>
           <p class="hero-intro">
-            东南大学控制工程硕士研究生，曾获华为优秀实习生。关注 LLM 推理系统、
-            高性能计算与数值系统，在真实硬件上连接 kernel、runtime 与通信路径。
+            东南大学控制工程硕士研究生，曾获华为优秀实习生。目前在北京超级云计算中心做 GLM-5.5 推理优化，关注长上下文的通信开销和流式推理中的状态管理。
           </p>
           <div class="hero-actions" aria-label="主要链接">
-            <a class="action-primary" href="#systems">Selected systems ↓</a>
+            <a class="action-primary" href="#systems">查看项目 ↓</a>
             <a href="resume/caiyuyang-ai-infra-resume.pdf" target="_blank" rel="noreferrer">打开简历 ↗</a>
             <a href="https://github.com/newmancai" target="_blank" rel="noreferrer">GitHub ↗</a>
           </div>
           <p class="hero-meta">M.Eng. 2027</p>
         </div>
+        <aside class="highlights" aria-label="近期工作">
+          <a href="#glm"><small>正在进行</small>GLM-5.5 推理适配与优化</a>
+          <a href="#rfds"><small>ICCAD 2026 · 第一作者</small>RFDS-BLR 论文已发表</a>
+          <a href="#duplex"><small>MiniCPM-o 4.5 · vLLM-Omni</small>全双工语音的分块流水线</a>
+        </aside>
       </section>
 
       <section id="systems" class="section shell" aria-labelledby="systems-title">
@@ -76,10 +80,40 @@
             <p class="section-index">01 / SELECTED SYSTEMS</p>
             <h2 id="systems-title">代表系统工作</h2>
           </div>
-          <p>每个结果都保留系统约束、本人动作与测量口径。</p>
         </div>
 
         <div class="system-list">
+          <article class="system-row" id="glm">
+            <div class="system-meta">
+              <p>北京超级云计算中心 · Mass 优化组</p>
+              <time datetime="2026-11">2026.11—至今</time>
+            </div>
+            <div class="system-body">
+              <h3>GLM-5.5 推理适配与优化</h3>
+              <p>我在梳理权重布局与推理引擎的映射关系，按单卡实际分到的张量形状筛选算子，并为长上下文预填充和逐词解码分别设计测试。</p>
+              <p>以多 Token 预测（MTP）为例，我关注草稿被拒绝后，缓存和计算状态能否一起回到最后一个已接受的位置。验证时先与常规解码逐步比对，再按实际提交的 Token 数评估吞吐。</p>
+              <p class="evidence">
+                <strong>此前在 GLM-5.3 上</strong>，我通过 GPU 时间线定位到重复的 KV 广播。将 SGLang Prefill 分块从 16K 调至 32K 后，处理同一段 32K 输入时每层只需广播一次。H200 集群 CP8、冷缓存、8 并发下，吞吐提升 <strong>14.1%</strong>。
+              </p>
+            </div>
+          </article>
+          <article class="system-row" id="duplex">
+            <div class="system-meta">
+              <p>OpenBMB × Huawei Ascend Challenge · Long-term Top 3</p>
+              <time datetime="2026-09">2026.07—2026.09</time>
+            </div>
+            <div class="system-body">
+              <h3>MiniCPM-o 4.5 全双工语音推理</h3>
+              <p>在昇腾上用 vLLM-Omni 生成语音时，Talker 逐步生成音频 Token，Token2Wav 再将它们合成为波形。我在引擎层按音频块调度，让上一块的波形合成与下一块的 Token 生成并行执行。</p>
+              <p>我主导重构 Talker 的图执行与状态管理，把 21 张 ACL Graph 合并为 1 张，将 20 层注意力状态更新合并为 2 次 C++ 调用，并将输入和游标纳入同一张图管理。</p>
+              <p class="evidence">
+                配合精确前缀复用和单步 Flow Student 蒸馏，完整配置下端到端平均实时率（RTF，越低越好）从 <strong>0.4435 降至 0.0795</strong>，相当于 5.58× 加速。
+              </p>
+              <p>现在看 Sky，我也会从这条流水线出发，关注两个问题：下一块语音能否赶在上一块播完前生成？用户中途打断时，哪些缓存可以保留，哪些待播音频需要丢弃？</p>
+              <a class="proof-link" href="https://github.com/newmancai/vllm-omni-minicpmo45-npu" target="_blank" rel="noreferrer">Optimization repository ↗</a>
+            </div>
+          </article>
+
           <article class="system-row">
             <div class="system-meta">
               <p>Huawei · HPC / AI Infra · Outstanding Intern</p>
@@ -97,25 +131,6 @@
                 profiling 同时定位 Pack / 内存分配占时 53%。
               </p>
               <a class="proof-link" href="https://gitcode.com/kunpengcompute/kutacc/tree/br_dist_infer" target="_blank" rel="noreferrer">KuTACC work branch ↗</a>
-            </div>
-          </article>
-
-          <article class="system-row">
-            <div class="system-meta">
-              <p>OpenBMB × Huawei Ascend Challenge · Long-term Top 3</p>
-              <time datetime="2026-09">2026.07—2026.09</time>
-            </div>
-            <div class="system-body">
-              <h3>vLLM-Omni Full-duplex Inference</h3>
-              <p>
-                主导精确前缀事务复用、Talker 图与状态生命周期重构，以及无需 Classifier-Free Guidance 的
-                Flow Student 蒸馏；将 ACL Graph 21→1，并把 20 层 Fused Infer Attention 更新下沉为 2 次
-                C++ 分组调用。
-              </p>
-              <p class="evidence">
-                完整性能配置下，端到端 Mean RTF 由 <strong>0.4435 降至 0.0795</strong>（-82.1%，5.58×）。
-              </p>
-              <a class="proof-link" href="https://github.com/newmancai/vllm-omni-minicpmo45-npu" target="_blank" rel="noreferrer">Optimization repository ↗</a>
             </div>
           </article>
 
@@ -165,10 +180,16 @@
             <p class="section-index">02 / EXPERIENCE</p>
             <h2 id="experience-title">经历与教育</h2>
           </div>
-          <p>职责边界与项目结果分开呈现，避免把团队上下文写成个人成果。</p>
         </div>
 
         <div class="timeline">
+          <article class="timeline-row">
+            <div class="timeline-meta">
+              <h3>北京超级云计算中心｜推理优化实习生</h3>
+              <time datetime="2026-11">2026.11—至今</time>
+            </div>
+            <p>在并行科技 Mass 优化组负责 GLM 系列推理优化，工作从 SGLang 长上下文调优延伸到新模型适配与推测解码验证设计。</p>
+          </article>
           <article class="timeline-row">
             <div class="timeline-meta">
               <h3>华为｜HPC / AI Infra 开源 · 优秀实习生</h3>
@@ -204,20 +225,17 @@
             <p class="section-index">03 / RESEARCH &amp; OPEN SYSTEMS</p>
             <h2 id="research-title">研究与开源协作</h2>
           </div>
-          <p>把低秩、稀疏与社区协作放回具体算法、误差门和执行路径中。</p>
         </div>
 
         <div class="research-grid">
-          <article class="research-item">
-            <p class="research-meta">
-              陈晓明（中科院计算所）× 周振亚（华大九天） · SolverChallenge 国三 · ICCAD 2026 一作
-            </p>
-            <h3>随机块低秩稀疏计算</h3>
-            <p>
-              主导低秩因子直连 Schur 更新，避免中间稠密块；以固定布局 GEMM 与在线重压缩
-              控制秩增长。
-            </p>
-            <p class="research-result">10 个 benchmark 较 CKTSO 几何平均 <strong>1.46×</strong>。</p>
+          <article class="research-item research-wide" id="rfds">
+            <p class="research-meta">IEEE/ACM ICCAD 2026 · 已发表 · 第一作者</p>
+            <h3 lang="en">RFDS-BLR: A Randomized Feedback Driven Stochastic Block Low Rank Solver for Industrial Scale Circuit Simulation</h3>
+            <p lang="en"><strong>Yuyang Cai</strong>, Dan Niu, Zheng Jiang, Xiaoming Chen, Zhenya Zhou, Zhou Jin</p>
+            <p>在工业电路仿真中，把低秩块还原成稠密矩阵会增加存储和计算开销。我主导改造了 Schur 更新，让低秩因子直接参与计算，并通过在线重压缩控制秩增长。</p>
+            <p class="research-result">论文的 10 组算例中，数值分解与求解合计耗时相对 CKTSO 的几何平均加速比为 <strong>1.46×</strong>。</p>
+            <p>相关竞赛 · SolverChallenge 全国三等奖，与中科院计算所、华大九天合作。</p>
+            <span class="proof-note">DOI 10.1145/3831252.3834106</span>
           </article>
 
           <article class="research-item">
@@ -230,7 +248,7 @@
             <p class="research-result">误差 <strong>0.358%</strong>，校验阶段提速 <strong>13.8×</strong>。</p>
           </article>
 
-          <article class="research-item research-wide">
+          <article class="research-item">
             <p class="research-meta">SGLang-Omni / vLLM Meetup / 北大未名超算队 × LCPU</p>
             <h3>Open-source &amp; Systems Community</h3>
             <p>
@@ -245,9 +263,8 @@
         <div class="section-heading">
           <div>
             <p class="section-index">04 / CODE &amp; LINKS</p>
-            <h2 id="links-title">代码与证据入口</h2>
+            <h2 id="links-title">代码与项目链接</h2>
           </div>
-          <p>没有空的 Blog 栏目；只展示现在可以直接阅读或核验的入口。</p>
         </div>
 
         <div class="link-list" aria-label="代码与项目链接">
@@ -272,7 +289,7 @@
           <div>
             <p class="resume-label">RESUME / 简历</p>
             <h3>一页中文 AI Infra 简历</h3>
-            <p>包含完整经历、ownership 边界、实验配置与量化结果。</p>
+            <p>收录华为实习、推理系统项目与科研经历。</p>
           </div>
           <div class="resume-actions">
             <a href="resume/caiyuyang-ai-infra-resume.pdf" target="_blank" rel="noreferrer">Open PDF ↗</a>
