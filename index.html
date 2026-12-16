@@ -69,6 +69,7 @@
         </div>
         <aside class="highlights" aria-label="近期工作">
           <a href="#glm"><small>正在进行</small>GLM-5.5 推理适配与优化</a>
+          <a href="#pytorch-day"><small>PyTorch Day China · 2026.12</small>缓存命中后，为什么还要等？</a>
           <a href="#rfds"><small>ICCAD 2026 · 第一作者</small>RFDS-BLR 论文已发表</a>
           <a href="#duplex"><small>MiniCPM-o 4.5 · vLLM-Omni</small>全双工语音的分块流水线</a>
         </aside>
@@ -90,8 +91,10 @@
             </div>
             <div class="system-body">
               <h3>GLM-5.5 推理适配与优化</h3>
-              <p>我在梳理权重布局与推理引擎的映射关系，按单卡实际分到的张量形状筛选算子，并为长上下文预填充和逐词解码分别设计测试。</p>
-              <p>以多 Token 预测（MTP）为例，我关注草稿被拒绝后，缓存和计算状态能否一起回到最后一个已接受的位置。验证时先与常规解码逐步比对，再按实际提交的 Token 数评估吞吐。</p>
+              <p>我从权重分片入手，逐层核对量化权重和缩放因子在推理引擎中的映射。选算子时，我按并行切分后单卡实际处理的张量形状检查内核支持范围，再分别估算权重、缓存和运行时临时空间的显存开销。</p>
+              <p>在预填充和解码分开部署时，两端的缓存页号可能不同。我设计了交接测试，按逻辑位置核对页表和历史状态，再与未分离部署的基线逐步比对，检查首个 Token 正确后，后续生成是否仍然一致。</p>
+              <p>多 Token 预测（MTP）的测试重点是回滚。草稿只被部分接受时，缓存与计算状态都要退回同一位置。我计划在不同并发下对比常规解码，统计实际提交的 Token 数，以及每秒有多少请求能正确完成并满足时延要求。</p>
+              <a class="proof-link" href="#pytorch-day">阅读 PyTorch Day 笔记 · 如何衡量缓存与推测解码的收益 ↓</a>
               <p class="evidence">
                 <strong>此前在 GLM-5.3 上</strong>，我通过 GPU 时间线定位到重复的 KV 广播。将 SGLang Prefill 分块从 16K 调至 32K 后，处理同一段 32K 输入时每层只需广播一次。H200 集群 CP8、冷缓存、8 并发下，吞吐提升 <strong>14.1%</strong>。
               </p>
@@ -223,7 +226,7 @@
         <div class="section-heading">
           <div>
             <p class="section-index">03 / RESEARCH &amp; OPEN SYSTEMS</p>
-            <h2 id="research-title">研究与开源协作</h2>
+            <h2 id="research-title">论文、技术笔记与开源协作</h2>
           </div>
         </div>
 
@@ -255,6 +258,16 @@
               参与 SGLang-Omni ASR/TTS PR/CI，并结合 MiniCPM-o/昇腾实践沉淀
               Model×Hardware×Engine 接入方法与正确性、性能验收路径。
             </p>
+          </article>
+
+          <article class="research-item research-wide" id="pytorch-day">
+            <p class="research-meta">PyTorch Day China 2026 · 12 月 12 日 · 录播精读</p>
+            <h3>缓存命中后，为什么还要等？</h3>
+            <p>一个编程 Agent 跑完测试，只带回几行日志。上一轮读过的代码还在缓存里，为什么模型迟迟不开始回答？我把 vLLM、SGLang、AMD、小红书和 Mooncake 的分享串起来，沿着这次请求追踪首个 Token 之前的等待。</p>
+            <p><strong>先看多少内容能复用。</strong> 如果应用删掉了上一轮的思考内容，重新拼出的输入就可能从中途开始变化。要先比对两轮实际送给模型的 Token，找出连续相同的前缀。</p>
+            <p><strong>再看请求发往哪台机器。</strong> 保留最长前缀的实例可能还在排队。另一台实例虽然需要取回缓存，却能在排队时预取。比较两条路径时，我会把排队和读取重叠的部分只算一次，再加上未命中部分的重算时间。</p>
+            <p><strong>生成阶段也有类似的取舍。</strong> 在 SGLang 与 InferX 分享的编码测试中，并发为 32 时，DFlash 比原生 MTP 每轮接受更多 Token，输出吞吐却下降了 7%。评估 GLM 推测解码时，我会把草稿生成、验证和回滚都计入总耗时。</p>
+            <a class="proof-link" href="#glm">回到 GLM-5.5 推理适配 ↑</a>
           </article>
         </div>
       </section>
