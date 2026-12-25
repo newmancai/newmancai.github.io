@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="蔡雨洋的 AI Infrastructure 个人主页：大模型推理优化、全双工语音系统与 ICCAD 2026 第一作者论文 RFDS-BLR。"
+      content="蔡雨洋的 AI Infrastructure 个人主页，展示长上下文推理、KDA 双层并行、鲲鹏算子优化与 ICCAD 研究。"
     />
     <meta name="theme-color" content="#fcfcfb" />
     <meta property="og:title" content="蔡雨洋｜AI Infrastructure" />
     <meta
       property="og:description"
-      content="LLM inference optimization, full-duplex speech serving, and RFDS-BLR at ICCAD 2026."
+      content="Long-context inference, KDA context parallelism, Arm SME kernels and ICCAD research."
     />
     <meta property="og:image" content="https://newmancai.github.io/assets/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -23,13 +23,13 @@
     <meta name="twitter:title" content="蔡雨洋｜AI Infrastructure" />
     <meta
       name="twitter:description"
-      content="LLM inference optimization, full-duplex speech serving, and RFDS-BLR at ICCAD 2026."
+      content="Long-context inference, KDA context parallelism, Arm SME kernels and ICCAD research."
     />
     <meta name="twitter:image" content="https://newmancai.github.io/assets/og.png" />
     <title>蔡雨洋｜AI Infrastructure &amp; LLM Systems</title>
     <link rel="canonical" href="https://newmancai.github.io/" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=layersplit" />
   </head>
   <body>
     <a class="skip-link" href="#content">跳到正文</a>
@@ -46,7 +46,7 @@
           <a href="#research">Research</a>
           <a href="#links">Links</a>
           <a href="https://github.com/newmancai" target="_blank" rel="noreferrer">GitHub ↗</a>
-          <a class="resume-link" href="resume/caiyuyang-ai-infra-resume.pdf" target="_blank" rel="noreferrer">Resume PDF ↗</a>
+          <a class="resume-link" href="resume/caiyuyang-ai-infra-resume.pdf?v=layersplit" target="_blank" rel="noreferrer">Resume PDF ↗</a>
         </nav>
       </div>
     </header>
@@ -58,21 +58,55 @@
           <h1 id="site-title">蔡雨洋</h1>
           <p class="hero-statement">大模型推理系统与高性能计算</p>
           <p class="hero-intro">
-            东南大学控制工程硕士研究生，曾获华为优秀实习生。目前在北京超级云计算中心做 大模型推理优化，关注长上下文的通信开销和流式推理中的状态管理。
+            东南大学控制工程硕士在读，华为优秀实习生，<a href="#rfds">ICCAD 2026 第一作者</a>。我在北京超级云计算中心做长上下文推理优化，研究如何减少跨卡通信、复用计算状态，让长短请求共享算力。
           </p>
           <div class="hero-actions" aria-label="主要链接">
             <a class="action-primary" href="#systems">查看项目 ↓</a>
-            <a href="resume/caiyuyang-ai-infra-resume.pdf" target="_blank" rel="noreferrer">打开简历 ↗</a>
+            <a href="resume/caiyuyang-ai-infra-resume.pdf?v=layersplit" target="_blank" rel="noreferrer">打开简历 ↗</a>
             <a href="https://github.com/newmancai" target="_blank" rel="noreferrer">GitHub ↗</a>
           </div>
-          <p class="hero-meta">M.Eng. 2027</p>
+          <p class="hero-meta">SOUTHEAST UNIVERSITY · M.ENG. 2027</p>
         </div>
-        <aside class="highlights" aria-label="近期工作">
-          <a href="#glm"><small>正在进行</small>大模型推理适配与优化</a>
-          <a href="#pytorch-day"><small>PyTorch Day China · 2026.12</small>缓存命中后，为什么还要等？</a>
-          <a href="#rfds"><small>ICCAD 2026 · 第一作者</small>RFDS-BLR 论文已发表</a>
-          <a href="#duplex"><small>MiniCPM-o 4.5 · vLLM-Omni</small>全双工语音的分块流水线</a>
-        </aside>
+        <fieldset class="bench">
+          <legend>性能对照</legend>
+          <span class="bench-label" aria-hidden="true">BENCHMARKS</span>
+          <input id="plot-prefill" type="radio" name="metric" aria-controls="chart-prefill" checked />
+          <label for="plot-prefill">吞吐</label>
+          <input id="plot-latency" type="radio" name="metric" aria-controls="chart-latency" />
+          <label for="plot-latency">时延</label>
+          <input id="plot-kda" type="radio" name="metric" aria-controls="chart-kda" />
+          <label for="plot-kda">缓存</label>
+          <div class="plot" id="chart-prefill">
+            <h2>活跃块广播 <strong>+26%</strong></h2>
+            <p>Prefill 输入吞吐 · 千 token/s</p>
+            <div class="bars">
+              <div>整池广播<i style="--bar: 79.43%"></i><b>24.67</b></div>
+              <div>活跃块<i style="--bar: 100.00%"></i><b>31.06</b></div>
+            </div>
+            <p>8×H200 · 200K 冷输入 · 8 并发 · 首轮</p>
+            <a href="#glm">查看两轮对照 ↓</a>
+          </div>
+          <div class="plot" id="chart-latency">
+            <h2>热请求首字时延 <strong>−36.0%</strong></h2>
+            <p>四路续轮 TTFT 中位数 · 秒</p>
+            <div class="bars">
+              <div>默认调度<i style="--bar: 100.00%"></i><b>6.55</b></div>
+              <div>短请求预留<i style="--bar: 63.97%"></i><b>4.19</b></div>
+            </div>
+            <p>1 条 160K 冷请求与 4 路热续轮混跑</p>
+            <a href="#scheduler">查看调度策略 ↓</a>
+          </div>
+          <div class="plot" id="chart-kda">
+            <h2>KDA 中间缓冲 <strong>−78.5%</strong></h2>
+            <p>双层 CP 原型估算 · MiB</p>
+            <div class="bars">
+              <div>逐块缓存<i style="--bar: 100.00%"></i><b>72.25</b></div>
+              <div>延后校正<i style="--bar: 21.45%"></i><b>15.50</b></div>
+            </div>
+            <p>32K · FP32 单头 · 8 卡各 4 分区</p>
+            <a href="#dual-cp">查看计算量取舍 ↓</a>
+          </div>
+        </fieldset>
       </section>
 
       <section id="systems" class="section shell" aria-labelledby="systems-title">
@@ -81,63 +115,82 @@
             <p class="section-index">01 / SELECTED SYSTEMS</p>
             <h2 id="systems-title">代表系统工作</h2>
           </div>
+          <nav class="work-nav" aria-label="代表工作索引">
+            <a href="#glm">长上下文</a>
+            <a href="#kunpeng">鲲鹏算子</a>
+            <a href="#duplex">语音推理</a>
+            <a href="#memory">Agent 记忆</a>
+            <a href="#kernels">GPU Kernel</a>
+          </nav>
         </div>
 
         <div class="system-list">
           <article class="system-row" id="glm">
             <div class="system-meta">
-              <p>北京超级云计算中心 · Mass 优化组</p>
+              <p>北京超级云计算中心<br />北京并行科技 · Mass 优化组</p>
               <time datetime="2026-11">2026.11—至今</time>
             </div>
             <div class="system-body">
-              <h3>大模型推理适配与优化</h3>
-              <p>我从权重分片入手，逐层核对量化权重和缩放因子在推理引擎中的映射。选算子时，我按并行切分后单卡实际处理的张量形状检查内核支持范围，再分别估算权重、缓存和运行时临时空间的显存开销。</p>
-              <p>在预填充和解码分开部署时，两端的缓存页号可能不同。我设计了交接测试，按逻辑位置核对页表和历史状态，再与未分离部署的基线逐步比对，检查首个 Token 正确后，后续生成是否仍然一致。</p>
-              <p>多 Token 预测（MTP）的测试重点是回滚。草稿只被部分接受时，缓存与计算状态都要退回同一位置。我计划在不同并发下对比常规解码，统计实际提交的 Token 数，以及每秒有多少请求能正确完成并满足时延要求。</p>
-              <a class="proof-link" href="#pytorch-day">阅读 PyTorch Day 笔记 · 如何衡量缓存与推测解码的收益 ↓</a>
-              <p class="evidence">
-                <strong>此前在 GLM-5.3 上</strong>，我通过 GPU 时间线定位到重复的 KV 广播。将 SGLang Prefill 分块从 16K 调至 32K 后，处理同一段 32K 输入时每层只需广播一次。H200 集群 CP8、冷缓存、8 并发下，吞吐提升 <strong>14.1%</strong>。
-              </p>
+              <h3>长上下文推理与上下文并行</h3>
+              <h4>LayerSplit 活跃块广播与调度</h4>
+              <p>我从 SGLang 的 NCCL 时间线里发现，CP8 下每处理一个 Prefill 分块，都要重新广播历史 MLA KV。把分块从 16K 调到 32K，同一段 32K 输入的逐层广播从两轮减到一轮。200K 冷输入、8 并发下，1P1D 输入吞吐提升 <strong>14.1%</strong>。</p>
+              <p>为了减少每轮传输量，我在 KV 后端验证了按需广播。各 rank 合并当前批次访问的物理页，持有卡只打包活跃块，接收卡按原页号写回，保留原有的注意力索引。CP2 和 CP8 均通过逐字节校验。</p>
+              <table class="results">
+                <caption>8×H200 单测 Prefill · 32K 分块 · 200K 冷输入 · 8 并发</caption>
+                <thead><tr><th scope="col">千 token/s</th><th scope="col">整池广播</th><th scope="col">活跃块广播</th><th scope="col">提升</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">首轮</th><td>24.67</td><td>31.06</td><td>25.9%</td></tr>
+                  <tr><th scope="row">复测</th><td>25.45</td><td>32.08</td><td>26.1%</td></tr>
+                </tbody>
+              </table>
+              <p class="evidence" id="scheduler">长请求占满 KV 池时，命中前缀的短请求也可能排队。我固定池容量，让 1 条 160K 冷请求与 4 路热续轮混跑。开启前缀感知的短请求预留后，4 路续轮都提前准入，首字时延中位数从 <strong>6.55 s 降至 4.19 s（−36.0%）</strong>，冷请求从 6.93 s 降至 6.75 s。</p>
+              <h4 id="dual-cp">从 FlashQLA 到 FlashKDA 的双层 CP</h4>
+              <p>为适配 KDA 逐通道遗忘门，我重构了块内三角求解。卡内沿序列分区，各分区并行计算零初态下的输出、末状态和状态转移矩阵。跨卡时按时间顺序合并这些摘要，恢复各 rank 的入口状态，再校正局部输出。</p>
+              <p class="evidence">CPU 原型按 32K、FP32 单头、维度 128、块长 64、8 卡各 4 分区建模。相较两级独立扫描，复用摘要可减少 <strong>38.6%</strong> 的摘要矩阵乘运算。改存输出校正系数后，中间缓冲从 <strong>72.25 MiB 降至 15.50 MiB</strong>，相关输出矩阵乘运算量增加 10.7%。</p>
+              <h4>MoE 通信归因与专家折叠</h4>
+              <p>对比两版 SGLang 在 8×H200 上的热缓存时间线，首个 MoE 层 rank 0 的 All-to-All 耗时差有 <strong>97.8%</strong> 集中在 Dispatch notify 内核。评估小红书 <a href="https://github.com/Time-Rune/ExFold-MoE">ExFold</a> 时，我将通知耗时与实际传输量分开考察。Prefill 按投影误差选择折叠目标，逐 token 合并路由权重。Decode 则限制整批请求访问的专家数，减少权重读取。</p>
+              <a class="proof-link" href="#pytorch-day">技术笔记 · 缓存命中后，为什么还要等？ ↓</a>
             </div>
           </article>
+
+          <article class="system-row" id="kunpeng">
+            <div class="system-meta">
+              <p>华为 · 优秀实习生<br />HPC / AI Infra 开源</p>
+              <time datetime="2026-09">2026.06—2026.09</time>
+            </div>
+            <div class="system-body">
+              <h3>鲲鹏 920F 算子优化与 KuTACC 协作</h3>
+              <h4>SME BF16 GEMM</h4>
+              <p>我独立实现了 2VL×2VL 微内核，用 MOPA 在 ZA 中累加外积，配合 BF16 Pack、缓存分块和软件预取，沿 M、N 两维向 32 核分配计算任务。</p>
+              <p class="evidence">M/N/K 为 4096/2048/4096 时，核心计算达到 <strong>25.47 TFLOPS（峰值的 85%）</strong>。拆解端到端耗时后，定位到 Pack 和内存分配合计占用 <strong>53%</strong>。</p>
+              <h4>W8A8 Decode 的小矩阵并行</h4>
+              <p>我主导将 Intel Performance Skills 迁至鲲鹏，用 Roofline 复核小 M 下的 qkv_a 调度。沿 N 维分两块，每块做 16 路 Split-K，构造 32 个并行任务，再将 BF16 局部结果转成 FP32 归约。在参与验收的多个 Decode 算子中，GEMM 阶段有效带宽达到 <strong>320–360 GB/s</strong>，相当于 STREAM 的 80%–90%。</p>
+              <h4>AlphaFold 算子协作</h4>
+              <p>我参与了 KuTACC 的 MSA Attention 调度与缓冲区改造。保留 24/32 线程分组路径，无法均分时按 Head × Query 块调度。为解决大尺寸三角乘法的栈溢出，将 BF16 Pack 缓冲移至堆，在进入 SME 前统一分配，按线程划分 64 B 对齐的独立区域。</p>
+              <div class="sources">
+                <a class="proof-link" href="https://gitcode.com/kunpengcompute/kutacc/tree/br_dist_infer">KuTACC 推理分支 ↗</a>
+                <a class="proof-link" href="https://gitcode.com/kunpengcompute/kutacc/tree/main">KuTACC 主分支 ↗</a>
+              </div>
+            </div>
+          </article>
+
           <article class="system-row" id="duplex">
             <div class="system-meta">
               <p>OpenBMB × Huawei Ascend Challenge · Long-term Top 3</p>
               <time datetime="2026-09">2026.07—2026.09</time>
             </div>
             <div class="system-body">
-              <h3>MiniCPM-o 4.5 全双工语音推理</h3>
+              <h3>vLLM-Omni 全双工语音推理</h3>
               <p>在昇腾上用 vLLM-Omni 生成语音时，Talker 逐步生成音频 Token，Token2Wav 再将它们合成为波形。我在引擎层按音频块调度，让上一块的波形合成与下一块的 Token 生成并行执行。</p>
               <p>我主导重构 Talker 的图执行与状态管理，把 21 张 ACL Graph 合并为 1 张，将 20 层注意力状态更新合并为 2 次 C++ 调用，并将输入和游标纳入同一张图管理。</p>
               <p class="evidence">
                 配合精确前缀复用和单步 Flow Student 蒸馏，完整配置下端到端平均实时率（RTF，越低越好）从 <strong>0.4435 降至 0.0795</strong>，相当于 5.58× 加速。
               </p>
-              <p>现在看 Sky，我也会从这条流水线出发，关注两个问题：下一块语音能否赶在上一块播完前生成？用户中途打断时，哪些缓存可以保留，哪些待播音频需要丢弃？</p>
-              <a class="proof-link" href="https://github.com/newmancai/vllm-omni-minicpmo45-npu" target="_blank" rel="noreferrer">Optimization repository ↗</a>
+              <a class="proof-link" href="https://github.com/newmancai?tab=repositories&amp;q=vllm-omni" target="_blank" rel="noreferrer">vLLM-Omni 项目仓库 ↗</a>
             </div>
           </article>
 
-          <article class="system-row">
-            <div class="system-meta">
-              <p>Huawei · HPC / AI Infra · Outstanding Intern</p>
-              <time datetime="2026-09">2026.06—2026.09</time>
-            </div>
-            <div class="system-body">
-              <h3>SGLang × DeepSeek V3/R1 on Kunpeng 920F</h3>
-              <p>
-                独立实现 SME BF16 GEMM 的 Pack、Cache Blocking 与 2VL×2VL ZA/MOPA 微内核；进一步主导
-                W8A8 Decode 跨 SGLang→C++ Adapter→KuTACC 的复测归因，完成 MLA TP-8 重排验收，并协助
-                MoE 通信链路联调与性能复核。
-              </p>
-              <p class="evidence">
-                M/N/K=4096/2048/4096 核心计算达 <strong>25.47 TFLOPS</strong>，约为峰值的 85%；端到端
-                profiling 同时定位 Pack / 内存分配占时 53%。
-              </p>
-              <a class="proof-link" href="https://gitcode.com/kunpengcompute/kutacc/tree/br_dist_infer" target="_blank" rel="noreferrer">KuTACC work branch ↗</a>
-            </div>
-          </article>
-
-          <article class="system-row">
+          <article class="system-row" id="memory">
             <div class="system-meta">
               <p>TencentDB Agent Memory · Issue #120 Top 3</p>
               <time datetime="2026-09">2026.07—2026.09</time>
@@ -145,33 +198,33 @@
             <div class="system-body">
               <h3>Prompt Cache &amp; Project Memory Runtime</h3>
               <p>
-                独立修复 Recall 请求/历史写回不一致导致的 prefix-cache 失效；继而推进零反馈
+                独立修复 Recall 请求/历史写回不一致导致的 prefix-cache 失效。继而推进零反馈
                 Memory Runtime，贯通执行轨迹、分层记忆与跨任务召回，按来源、类型和任务域约束写入。
               </p>
               <p class="evidence">
-                DeepSeek V4 Pro cache hit 由 <strong>71.36% 提升至 99.53%</strong>；项目记忆实现、
+                短会话缓存命中率由 <strong>71.36% 提升至 99.53%</strong>。项目记忆实现、
                 测试索引与最终交付已固定到可复核 commit。
               </p>
               <a class="proof-link" href="https://github.com/newmancai/TencentDB-Agent-Memory/pull/4" target="_blank" rel="noreferrer">Project Memory delivery PR #4 ↗</a>
             </div>
           </article>
 
-          <article class="system-row">
+          <article class="system-row" id="kernels">
             <div class="system-meta">
               <p>CUDA / CuTe · NVIDIA B300</p>
               <time datetime="2026-09">2026.08—2026.09</time>
             </div>
             <div class="system-body">
-              <h3>FlashKDA Physical-aware Agentic Kernel Search</h3>
+              <h3>FlashKDA 的状态分片与内核搜索</h3>
               <p>
-                主导构建传统 HMMA 与 Blackwell 原生 Tensor Core 双分支 Agent 搜索；以双层 IR 记录
+                主导构建传统 HMMA 与 Blackwell 原生 Tensor Core 双分支 Agent 搜索。以双层 IR 记录
                 程序状态、编译结果与回退证据，108 项测试通过。
               </p>
               <p class="evidence">
                 将 TP8 小 Head 的工作块由 12 扩展至 96，关键配置较官方降时 <strong>9.37%–26.10%</strong>，
                 output/state 位级一致。
               </p>
-              <span class="proof-note">Correctness gate · output/state bitwise identical</span>
+              <a class="proof-link" href="kda/">FlashKDA 项目仓库 ↗</a>
             </div>
           </article>
         </div>
@@ -191,7 +244,7 @@
               <h3>北京超级云计算中心｜推理优化实习生</h3>
               <time datetime="2026-11">2026.11—至今</time>
             </div>
-            <p>在并行科技 Mass 优化组负责大模型推理优化，工作从 SGLang 长上下文调优延伸到新模型适配与推测解码验证设计。</p>
+            <p>在北京并行科技 Mass 优化组负责 SGLang 长上下文推理优化，覆盖 LayerSplit 活跃块广播、冷热请求调度、KDA 双层并行和 MoE 通信分析。</p>
           </article>
           <article class="timeline-row">
             <div class="timeline-meta">
@@ -199,8 +252,7 @@
               <time datetime="2026-09">2026.06—2026.09</time>
             </div>
             <p>
-              独立完成 SME BF16 Kernel；主导 W8A8 Decode 复测归因；完成 MLA TP-8 重排验收；协助
-              MoE Gather-Pack→IGEMM→Dispatch/Combine 联调与性能复核。
+              独立实现 SME BF16 GEMM 微内核，主导 W8A8 Decode 性能归因，完成 MLA 重排验收。另参与 KuTACC 的 AlphaFold 并行调度与缓冲区分配协作。
             </p>
           </article>
 
@@ -209,7 +261,7 @@
               <h3>东南大学｜控制工程（电子信息）硕士</h3>
               <time datetime="2024-09">2024.09—2027.06</time>
             </div>
-            <p>研究方向：HPC + 人工智能；硕士生导师：孙长银教授（国家杰青）。</p>
+            <p>研究高性能计算与人工智能，师从孙长银教授（国家杰青）。</p>
           </article>
 
           <article class="timeline-row">
@@ -217,7 +269,7 @@
               <h3>东南大学｜自动化（机器人工程）本科</h3>
               <time datetime="2020-09">2020.09—2024.06</time>
             </div>
-            <p>优秀毕业设计：RL + Transformer 约束决策。</p>
+            <p>本科优秀毕业设计聚焦基于强化学习的电路瞬态步长控制。</p>
           </article>
         </div>
       </section>
@@ -238,7 +290,7 @@
             <p>在工业电路仿真中，把低秩块还原成稠密矩阵会增加存储和计算开销。我主导改造了 Schur 更新，让低秩因子直接参与计算，并通过在线重压缩控制秩增长。</p>
             <p class="research-result">论文的 10 组算例中，数值分解与求解合计耗时相对 CKTSO 的几何平均加速比为 <strong>1.46×</strong>。</p>
             <p>相关竞赛 · SolverChallenge 全国三等奖，与中科院计算所、华大九天合作。</p>
-            <span class="proof-note">DOI 10.1145/3831252.3834106</span>
+            <a class="proof-link" href="https://doi.org/10.1145/3831252.3834106">DOI 10.1145/3831252.3834106 ↗</a>
           </article>
 
           <article class="research-item">
@@ -246,7 +298,7 @@
             <h3>LatentFit 共享低秩潜空间</h3>
             <p>
               主导以截断 SVD 按尾能量选秩，在共享低秩潜空间求解后回投影，并按 shape 路由
-              SVD/QR；rank 67（393×）仅表示维度压缩。
+              SVD/QR。选取 rank 67 时，求解维度压缩 393 倍。
             </p>
             <p class="research-result">误差 <strong>0.358%</strong>，校验阶段提速 <strong>13.8×</strong>。</p>
           </article>
@@ -255,8 +307,7 @@
             <p class="research-meta">SGLang-Omni / vLLM Meetup / 北大未名超算队 × LCPU</p>
             <h3>Open-source &amp; Systems Community</h3>
             <p>
-              参与 SGLang-Omni ASR/TTS PR/CI，并结合 MiniCPM-o/昇腾实践沉淀
-              Model×Hardware×Engine 接入方法与正确性、性能验收路径。
+              参与 SGLang-Omni 的 ASR/TTS 代码评审与持续集成协调，结合昇腾语音推理项目整理模型接入、输出一致性检查与性能测试方法。
             </p>
           </article>
 
@@ -267,7 +318,7 @@
             <p><strong>先看多少内容能复用。</strong> 如果应用删掉了上一轮的思考内容，重新拼出的输入就可能从中途开始变化。要先比对两轮实际送给模型的 Token，找出连续相同的前缀。</p>
             <p><strong>再看请求发往哪台机器。</strong> 保留最长前缀的实例可能还在排队。另一台实例虽然需要取回缓存，却能在排队时预取。比较两条路径时，我会把排队和读取重叠的部分只算一次，再加上未命中部分的重算时间。</p>
             <p><strong>生成阶段也有类似的取舍。</strong> 在 SGLang 与 InferX 分享的编码测试中，并发为 32 时，DFlash 比原生 MTP 每轮接受更多 Token，输出吞吐却下降了 7%。评估推测解码时，我会把草稿生成、验证和回滚都计入总耗时。</p>
-            <a class="proof-link" href="#glm">回到大模型推理适配 ↑</a>
+            <a class="proof-link" href="#glm">回到长上下文推理 ↑</a>
           </article>
         </div>
       </section>
@@ -287,11 +338,14 @@
           <a class="link-item" href="https://gitcode.com/kunpengcompute/kutacc/tree/br_dist_infer" target="_blank" rel="noreferrer">
             <span><strong>KuTACC · br_dist_infer</strong><small>Huawei internship work branch</small></span><b>↗</b>
           </a>
-          <a class="link-item" href="https://github.com/newmancai/vllm-omni-minicpmo45-npu" target="_blank" rel="noreferrer">
-            <span><strong>vLLM-Omni Optimization</strong><small>MiniCPM-o 4.5 NPU inference work</small></span><b>↗</b>
+          <a class="link-item" href="https://github.com/newmancai?tab=repositories&amp;q=vllm-omni" target="_blank" rel="noreferrer">
+            <span><strong>vLLM-Omni Optimization</strong><small>Full-duplex speech serving on Ascend</small></span><b>↗</b>
+          </a>
+          <a class="link-item" href="kda/">
+            <span><strong>FlashKDA · SM100</strong><small>State partitioning and GPU kernel search</small></span><b>↗</b>
           </a>
           <a class="link-item" href="https://github.com/TencentCloud/TencentDB-Agent-Memory/pull/627" target="_blank" rel="noreferrer">
-            <span><strong>TencentDB Agent Memory · Early PR #627</strong><small>Early public contribution; later feedback-control work is not implied</small></span><b>↗</b>
+            <span><strong>TencentDB Agent Memory · Early PR #627</strong><small>Early contribution to TencentDB Agent Memory</small></span><b>↗</b>
           </a>
           <a class="link-item" href="https://github.com/newmancai/TencentDB-Agent-Memory/pull/4" target="_blank" rel="noreferrer">
             <span><strong>Project Memory · Delivery PR #4</strong><small>Fixed implementation, tests, report and review entry</small></span><b>↗</b>
@@ -302,11 +356,11 @@
           <div>
             <p class="resume-label">RESUME / 简历</p>
             <h3>一页中文 AI Infra 简历</h3>
-            <p>收录华为实习、推理系统项目与科研经历。</p>
+            <p>收录北京超级云计算中心、华为实习经历与开源科研项目。</p>
           </div>
           <div class="resume-actions">
-            <a href="resume/caiyuyang-ai-infra-resume.pdf" target="_blank" rel="noreferrer">Open PDF ↗</a>
-            <a href="resume/caiyuyang-ai-infra-resume.pdf" download>Download PDF ↓</a>
+            <a href="resume/caiyuyang-ai-infra-resume.pdf?v=layersplit" target="_blank" rel="noreferrer">Open PDF ↗</a>
+            <a href="resume/caiyuyang-ai-infra-resume.pdf?v=layersplit" download>Download PDF ↓</a>
           </div>
         </aside>
       </section>
